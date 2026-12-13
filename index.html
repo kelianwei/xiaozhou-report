@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晓舟报告 · 一年视频总结进度</title>
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#f4f6fa; --card:#ffffff; --ink:#1f2937; --sub:#6b7280; --line:#e5e7eb;
+    --done:#16a34a; --wait:#d97706; --run:#2563eb; --idle:#9ca3af;
+    --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       font-size:14px;line-height:1.6}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 64px}
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:26px}
+  h1{font-size:24px;line-height:1.3;margin:0;letter-spacing:-.02em}
+  .sub{color:var(--sub);margin:6px 0 0;font-size:13px}
+  .tools{display:flex;align-items:center;gap:14px;color:var(--sub);font-size:12px}
+  .toggle{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+  .toggle input{accent-color:var(--run)}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);
+         border-radius:8px;padding:6px 14px;transition:.15s}
+  button:hover{border-color:#c7d2fe;background:#f8faff}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow)}
+  .stat .num{font-size:30px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums}
+  .stat .lab{margin-top:10px;color:var(--sub);font-size:12px;display:flex;align-items:center;gap:7px}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .dot.done{background:var(--done)} .dot.wait{background:var(--wait)}
+  .dot.run{background:var(--run)} .dot.idle{background:var(--idle)}
+  .dot.fail{background:#dc2626}
+  .barwrap{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px 18px;box-shadow:var(--shadow);margin-bottom:26px}
+  .barhead{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:10px}
+  .bar{height:10px;border-radius:99px;background:#eef1f5;display:flex;overflow:hidden}
+  .bar span{height:100%;transition:width .5s ease}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;
+        box-shadow:var(--shadow);cursor:pointer;transition:.18s;position:relative;overflow:hidden}
+  .card:hover{transform:translateY(-2px);border-color:#c7d2fe;box-shadow:0 8px 28px rgba(37,99,235,.12)}
+  .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--idle)}
+  .card.s-summarized::before{background:var(--done)}
+  .card.s-extracted::before{background:var(--wait)}
+  .card.s-extracting::before{background:var(--run)}
+  .card.s-failed::before{background:#dc2626}
+  .card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .idx{font-size:12px;font-weight:700;color:var(--sub);background:#f3f4f6;border-radius:6px;padding:2px 8px;font-variant-numeric:tabular-nums}
+  .badge{font-size:11px;padding:3px 9px;border-radius:99px;font-weight:600}
+  .b-summarized{background:#dcfce7;color:#15803d}
+  .b-extracted{background:#fef3c7;color:#b45309}
+  .b-extracting{background:#dbeafe;color:#1d4ed8;animation:pulse 1.6s infinite}
+  .b-failed{background:#fee2e2;color:#b91c1c}
+  .b-pending{background:#f3f4f6;color:#6b7280}
+  @keyframes pulse{50%{opacity:.55}}
+  .card h3{margin:0 0 8px;font-size:15px;line-height:1.45;font-weight:600}
+  .meta{display:flex;gap:12px;color:var(--sub);font-size:11px;flex-wrap:wrap}
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;justify-content:center;align-items:center;padding:28px;z-index:99}
+  .modal[hidden]{display:none}
+  .sheet{background:#fff;border-radius:18px;width:min(940px,100%);max-height:94vh;display:flex;flex-direction:column;box-shadow:0 24px 80px rgba(0,0,0,.24);overflow:hidden}
+  .sheet-head{padding:22px 28px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+  .sheet-head h2{margin:0;font-size:19px;line-height:1.4}
+  .sheet-head p{margin:6px 0 0;color:var(--sub);font-size:12px}
+  .close{border:0;background:#f3f4f6;width:30px;height:30px;border-radius:8px;font-size:15px;flex:none}
+  .sheet-body{padding:24px 28px 32px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;font-size:14px}
+  .sheet-body h1{font-size:22px;margin:0 0 16px}
+  .sheet-body h2{font-size:17px;margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  .sheet-body h3{font-size:15px;margin:18px 0 8px}
+  .sheet-body p{margin:10px 0}
+  .sheet-body ul,.sheet-body ol{padding-left:22px;margin:10px 0}
+  .sheet-body li{margin:6px 0}
+  .sheet-body strong{font-weight:650}
+  .sheet-body code{background:#f3f4f6;border-radius:4px;padding:1px 5px;font-size:12px;color:#b91c1c}
+  .sheet-body pre{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;font-size:12px}
+  .sheet-body table{border-collapse:collapse;width:100%;margin:14px 0;font-size:13px}
+  .sheet-body th,.sheet-body td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  .sheet-body th{background:#f8fafc;font-weight:650}
+  .sheet-body a{color:var(--run)}
+  .sheet-body hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+  .frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+  .frames figure{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#f8fafc}
+  .frames img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+  .frames figcaption{padding:4px 8px;font-size:10px;color:var(--sub);word-break:break-all}
+  .loading{color:var(--sub);padding:30px 0;text-align:center}
+  .empty{color:var(--sub);text-align:center;padding:50px 0}
+  .btn-lan,.btn-tun{border-color:#bfdbfe;background:#eff6ff;color:var(--run);font-weight:600;
+          min-width:88px;text-align:center}
+  .btn-tun{border-color:#bbf7d0;background:#f0fdf4;color:#15803d}
+  .btn-lan:hover{background:#dbeafe;border-color:#93c5fd}
+  .btn-tun:hover{background:#dcfce7;border-color:#86efac}
+  .btn-tun:disabled{opacity:.6;cursor:wait}
+  @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.wrap{padding:20px 14px}
+    .tools{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>晓舟报告 · 一年视频总结</h1>
+      <p class="sub">全年 231 条 ｜ 机械抽取 → 内容总结 ｜ 静态版 · 数据截至 2026-12-13</p>
+    </div>
+    <div class="tools">
+      <span>更新于 <b id="clock">--:--:--</b></span>
+      <button id="classifybtn" class="btn-lan" title="打开分类速读页">📚 分类速读</button>
+    </div>
+  </header>
+
+  <section class="stats" id="stats"></section>
+  <section class="barwrap">
+    <div class="barhead"><span id="barlabel">总体进度</span><span id="barpct"></span></div>
+    <div class="bar" id="bar"></div>
+  </section>
+  <section class="grid" id="grid"></section>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 id="mtitle"></h2>
+      </div>
+      <button class="close" id="mclose" title="关闭">✕</button>
+    </div>
+    <div class="sheet-body" id="mbody"></div>
+  </div>
+</div>
+
+<script>
+const ORDER = [
+  {key:"summarized", cn:"已完成总结", cls:"done"},
+  {key:"extracted",  cn:"待写总结",   cls:"wait"},
+  {key:"extracting", cn:"抽取中",     cls:"run"},
+  {key:"failed",     cn:"抽取失败",   cls:"fail"},
+  {key:"pending",    cn:"待处理",     cls:"idle"},
+];
+let DATA = null, CURRENT = null, TIMER = null;
+
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function inline(s){
+  return esc(s)
+    .replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")
+    .replace(/`([^`]+)`/g,"<code>$1</code>")
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+function isSep(l){ return /^\s*\|?[\s:|-]+\|?\s*$/.test(l) && l.indexOf("-") >= 0; }
+function cells(l){ return l.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(s=>s.trim()); }
+
+function md(src){
+  const lines = String(src).split("\n");
+  let out = "", i = 0;
+  while(i < lines.length){
+    const l = lines[i];
+    if(/^\s*$/.test(l)){ i++; continue; }
+    if(/^```/.test(l)){
+      let b = []; i++;
+      while(i < lines.length && !/^```/.test(lines[i])){ b.push(lines[i]); i++; }
+      i++; out += "<pre>" + esc(b.join("\n")) + "</pre>"; continue;
+    }
+    if(l.indexOf("|") >= 0 && i + 1 < lines.length && isSep(lines[i + 1])){
+      const head = cells(l), sep = cells(lines[i + 1]); i += 2;
+      let rows = [];
+      while(i < lines.length && lines[i].indexOf("|") >= 0 && !/^\s*$/.test(lines[i])){
+        rows.push(cells(lines[i])); i++;
+      }
+      out += "<table><thead><tr>" + head.map(h=>"<th>"+inline(h)+"</th>").join("") + "</tr></thead><tbody>";
+      out += rows.map(r=>"<tr>" + r.map(c=>"<td>"+inline(c)+"</td>").join("") + "</tr>").join("");
+      out += "</tbody></table>"; continue;
+    }
+    const hm = l.match(/^(#{1,6})\s+(.*)$/);
+    if(hm){ const n = Math.min(hm[1].length + 1, 6);
+      out += "<h"+n+">"+inline(hm[2])+"</h"+n+">"; i++; continue; }
+    if(/^\s*[-*]\s+/.test(l)){
+      let items = [];
+      while(i < lines.length && /^\s*[-*]\s+/.test(lines[i])){
+        items.push(inline(lines[i].replace(/^\s*[-*]\s+/,""))); i++;
+      }
+      out += "<ul>" + items.map(x=>"<li>"+x+"</li>").join("") + "</ul>"; continue;
+    }
+    if(/^\s*\d+[.)]\s+/.test(l)){
+      let items = [];
+      while(i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])){
+        items.push(inline(lines[i].replace(/^\s*\d+[.)]\s+/,""))); i++;
+      }
+      out += "<ol>" + items.map(x=>"<li>"+x+"</li>").join("") + "</ol>"; continue;
+    }
+    let para = [l]; i++;
+    while(i < lines.length && !/^\s*$/.test(lines[i]) && !/^#{1,6}\s/.test(lines[i])
+          && !/^\s*[-*]\s/.test(lines[i]) && !/^\s*\d+[.)]\s/.test(lines[i])
+          && lines[i].indexOf("|") < 0 && !/^```/.test(lines[i])){
+      para.push(lines[i]); i++;
+    }
+    out += "<p>" + para.map(inline).join("<br>") + "</p>";
+  }
+  return out;
+}
+
+// 弹窗精简模式：只保留「一句话结论」和「核心要点」两个模块
+// 大标题由弹窗头部显示，正文不再重复；BV号/来源/时间线/待确认项全部去掉
+function sliceSummary(src){
+  const lines = String(src).split("\n");
+  const out = [];
+  let keep = false, hasTarget = false;
+  for(const l of lines){
+    const hm = l.match(/^(#{1,6})\s+(.*)$/);
+    if(hm){
+      const title = hm[2].trim();
+      if(/一句话|核心要点/.test(title)){ keep = true; hasTarget = true; }
+      else { keep = false; }   // 大标题、时间线、待确认项等一律不保留
+    }
+    if(keep) out.push(l);
+  }
+  return hasTarget ? out.join("\n").trim() : String(src);  // 没匹配到就回退全文
+}
+
+function render(){
+  const s = DATA.stats;
+  document.getElementById("clock").textContent = DATA.updated_at;
+  document.getElementById("stats").innerHTML = ORDER.map(o=>
+    '<div class="stat"><div class="num">'+s[o.key]+'</div><div class="lab"><i class="dot '+o.cls+'"></i>'+o.cn+'</div></div>'
+  ).join("");
+
+  const total = Math.max(s.total, 1);
+  const pct = Math.round(s.summarized / total * 100);
+  document.getElementById("barlabel").textContent =
+    "真正完成总结 " + s.summarized + " / " + s.total + " 条";
+  document.getElementById("barpct").textContent = pct + "%";
+  document.getElementById("bar").innerHTML = ORDER.filter(o=>s[o.key] > 0).map(o=>
+    '<span style="width:'+(s[o.key]/total*100)+'%;background:var(--'+o.cls+')" title="'+o.cn+' '+s[o.key]+'"></span>'
+  ).join("");
+
+  document.getElementById("grid").innerHTML = DATA.videos.map(v=>
+    '<div class="card s-'+v.status+'" data-idx="'+v.idx+'">'+
+      '<div class="card-top"><span class="idx">'+v.seq+'</span>'+
+      '<span class="badge b-'+v.status+'">'+v.status_cn+'</span></div>'+
+      '<h3>'+esc(v.title)+'</h3>'+
+      '<div class="meta"><span>'+esc(v.bv)+'</span><span>'+esc(v.pubdate)+'</span>'+
+      (v.frames.length?'<span>'+v.frames.length+' 帧</span>':'')+'</div>'+
+    '</div>'
+  ).join("");
+  document.querySelectorAll(".card").forEach(c=>c.onclick=()=>open(c.dataset.idx));
+
+  if(CURRENT){
+    CURRENT = (DATA.videos.find(v=>v.idx === CURRENT.idx) || CURRENT);
+  }
+}
+
+async function fetchData(){
+  try{
+    const r = await fetch("progress.json");
+    DATA = await r.json();
+    render();
+  }catch(e){
+    document.getElementById("clock").textContent = "连接中断";
+  }
+}
+
+function open(idx){
+  const v = DATA.videos.find(x=>x.idx === idx);
+  if(!v) return;
+  CURRENT = v;
+  document.getElementById("mtitle").textContent = v.idx + "  " + v.title;
+  document.getElementById("modal").hidden = false;
+  document.body.style.overflow = "hidden";   // 锁定背景滚动
+  loadBody();
+}
+
+function closeModal(){
+  document.getElementById("modal").hidden = true;
+  document.body.style.overflow = "";         // 恢复背景滚动
+  CURRENT = null;
+}
+
+function navigate(dir){
+  if(!CURRENT || !DATA || document.getElementById("modal").hidden) return;
+  const list = DATA.videos;
+  const i = list.findIndex(v=>v.idx === CURRENT.idx);
+  if(i < 0) return;
+  const j = i + dir;
+  if(j < 0 || j >= list.length) return;   // 到头/到尾不跳
+  open(list[j].idx);
+  document.getElementById("mbody").scrollTop = 0;
+}
+
+async function loadBody(){
+  if(!CURRENT) return;
+  const body = document.getElementById("mbody");
+  body.innerHTML = '<div class="loading">读取中…</div>';
+  try{
+    const r = await fetch("posts/"+CURRENT.idx+".md");
+    const txt = await r.text();
+    body.innerHTML = md(sliceSummary(txt));
+  }catch(e){
+    body.innerHTML = '<div class="empty">读取失败</div>';
+  }
+}
+
+
+document.getElementById("mclose").onclick = closeModal;
+document.getElementById("modal").onclick = e=>{
+  if(e.target.id === "modal") closeModal();
+};
+
+document.addEventListener("keydown", e=>{
+  if(e.key === "Escape"){ closeModal(); return; }
+  // 左右键仅在总结弹窗打开时切换，避免干扰页面其它操作
+  if(document.getElementById("modal").hidden || !CURRENT) return;
+  if(e.key === "ArrowRight"){ e.preventDefault(); navigate(1); }
+  else if(e.key === "ArrowLeft"){ e.preventDefault(); navigate(-1); }
+});
+
+// 触摸滑动切换：上滑→下一条，下滑→上一条；长内容可滚动阅读，滚到边界才切换
+(function(){
+  const sheet = document.querySelector(".sheet");
+  const mbody = document.getElementById("mbody");
+  let sx = 0, sy = 0, st = 0, tracking = false;
+  sheet.addEventListener("touchstart", e=>{
+    if(document.getElementById("modal").hidden || !CURRENT || e.touches.length !== 1) return;
+    if(e.target.closest("button")) return;        // 关闭按钮交给原生点击
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); tracking = true;
+  }, {passive:true});
+  sheet.addEventListener("touchend", e=>{
+    if(!tracking) return;
+    tracking = false;
+    if(!e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - sx;
+    const dy = e.changedTouches[0].clientY - sy;
+    const dt = Date.now() - st;
+    if(dt > 800) return;                          // 太慢不算滑动
+    if(Math.abs(dy) < 50) return;                 // 位移太小
+    if(Math.abs(dx) > Math.abs(dy) * 0.9) return; // 横向为主，不切换
+
+    // 快速大幅滑动＝切换手势，不受内容是否可滚动影响
+    const fling = Math.abs(dy) > 140 && dt < 350;
+    // 内容超出一屏时：慢滑是滚动阅读，只有滚到顶/底才切换
+    if(!fling && mbody.scrollHeight > mbody.clientHeight + 2){
+      const atTop = mbody.scrollTop <= 2;
+      const atBottom = mbody.scrollTop + mbody.clientHeight >= mbody.scrollHeight - 2;
+      if(dy > 0 && !atTop) return;   // 下滑看上面的内容
+      if(dy < 0 && !atBottom) return; // 上滑看下面的内容
+    }
+    navigate(dy < 0 ? 1 : -1);        // 上滑→下一条，下滑→上一条
+  }, {passive:true});
+})();
+
+async function copyToClipboard(text){
+  try{ await navigator.clipboard.writeText(text); }
+  catch(err){
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); document.body.removeChild(ta);
+  }
+}
+function flash(btn, msg, restore){
+  btn.textContent = msg;
+  setTimeout(()=>btn.textContent = restore, 1800);
+}
+document.getElementById("classifybtn").onclick = ()=>{ location.href = "classify.html"; };
+
+fetchData();
+
+</script>
+</body>
+</html>
