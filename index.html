@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>晓舟报告 · 一年视频总结进度</title>
+<title>晓舟报告 · 视频总结</title>
 <style>
   :root{
     color-scheme: light;
@@ -25,7 +25,7 @@
   button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);
          border-radius:8px;padding:6px 14px;transition:.15s}
   button:hover{border-color:#c7d2fe;background:#f8faff}
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
   .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow)}
   .stat .num{font-size:30px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums}
   .stat .lab{margin-top:10px;color:var(--sub);font-size:12px;display:flex;align-items:center;gap:7px}
@@ -33,6 +33,7 @@
   .dot.done{background:var(--done)} .dot.wait{background:var(--wait)}
   .dot.run{background:var(--run)} .dot.idle{background:var(--idle)}
   .dot.fail{background:#dc2626}
+  .dot.paid{background:#8b5cf6}
   .barwrap{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px 18px;box-shadow:var(--shadow);margin-bottom:26px}
   .barhead{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:10px}
   .bar{height:10px;border-radius:99px;background:#eef1f5;display:flex;overflow:hidden}
@@ -46,6 +47,9 @@
   .card.s-extracted::before{background:var(--wait)}
   .card.s-extracting::before{background:var(--run)}
   .card.s-failed::before{background:#dc2626}
+  .card.s-nosub::before{background:var(--wait)}
+  .card.s-paid::before{background:#8b5cf6}
+  .card.s-pending::before{background:var(--idle)}
   .card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
   .idx{font-size:12px;font-weight:700;color:var(--sub);background:#f3f4f6;border-radius:6px;padding:2px 8px;font-variant-numeric:tabular-nums}
   .badge{font-size:11px;padding:3px 9px;border-radius:99px;font-weight:600}
@@ -54,6 +58,8 @@
   .b-extracting{background:#dbeafe;color:#1d4ed8;animation:pulse 1.6s infinite}
   .b-failed{background:#fee2e2;color:#b91c1c}
   .b-pending{background:#f3f4f6;color:#6b7280}
+  .b-nosub{background:#fef3c7;color:#b45309}
+  .b-paid{background:#ede9fe;color:#6d28d9}
   @keyframes pulse{50%{opacity:.55}}
   .card h3{margin:0 0 8px;font-size:15px;line-height:1.45;font-weight:600}
   .meta{display:flex;gap:12px;color:var(--sub);font-size:11px;flex-wrap:wrap}
@@ -99,8 +105,8 @@
 <div class="wrap">
   <header>
     <div>
-      <h1>晓舟报告 · 一年视频总结</h1>
-      <p class="sub">全年 231 条 ｜ 机械抽取 → 内容总结 ｜ 静态版 · 数据截至 2026-12-13</p>
+      <h1>晓舟报告 · 视频总结</h1>
+      <p class="sub">B站 UP 主「晓舟」· 231 条视频 ｜ 静态版 · 数据截至 2026-12-13</p>
     </div>
     <div class="tools">
       <span>更新于 <b id="clock">--:--:--</b></span>
@@ -130,12 +136,12 @@
 
 <script>
 const ORDER = [
-  {key:"summarized", cn:"已完成总结", cls:"done"},
-  {key:"extracted",  cn:"待写总结",   cls:"wait"},
-  {key:"extracting", cn:"抽取中",     cls:"run"},
-  {key:"failed",     cn:"抽取失败",   cls:"fail"},
-  {key:"pending",    cn:"待处理",     cls:"idle"},
+  {key:"summarized", cn:"已完成总结", cls:"done", color:"#16a34a"},
+  {key:"pending",    cn:"待总结",     cls:"idle", color:"#9ca3af"},
+  {key:"nosub",      cn:"无字幕·未总结", cls:"wait", color:"#d97706"},
+  {key:"paid",       cn:"充电专属·未总结", cls:"paid", color:"#8b5cf6"},
 ];
+const CAT_COUNT = 7;
 let DATA = null, CURRENT = null, TIMER = null;
 
 function esc(s){
@@ -220,17 +226,21 @@ function sliceSummary(src){
 function render(){
   const s = DATA.stats;
   document.getElementById("clock").textContent = DATA.updated_at;
-  document.getElementById("stats").innerHTML = ORDER.map(o=>
-    '<div class="stat"><div class="num">'+s[o.key]+'</div><div class="lab"><i class="dot '+o.cls+'"></i>'+o.cn+'</div></div>'
+  document.getElementById("stats").innerHTML = [
+    {n:s.total, lab:"视频总数", cls:"run"},
+    {n:s.summarized, lab:"已完成总结", cls:"done"},
+    {n:CAT_COUNT, lab:"主题分类", cls:"idle"},
+  ].map(c=>
+    '<div class="stat"><div class="num">'+c.n+'</div><div class="lab"><i class="dot '+c.cls+'"></i>'+c.lab+'</div></div>'
   ).join("");
 
   const total = Math.max(s.total, 1);
   const pct = Math.round(s.summarized / total * 100);
   document.getElementById("barlabel").textContent =
-    "真正完成总结 " + s.summarized + " / " + s.total + " 条";
+    "已完成总结 " + s.summarized + " / " + s.total + " 条";
   document.getElementById("barpct").textContent = pct + "%";
-  document.getElementById("bar").innerHTML = ORDER.filter(o=>s[o.key] > 0).map(o=>
-    '<span style="width:'+(s[o.key]/total*100)+'%;background:var(--'+o.cls+')" title="'+o.cn+' '+s[o.key]+'"></span>'
+  document.getElementById("bar").innerHTML = ORDER.filter(o=>(s[o.key]||0) > 0).map(o=>
+    '<span style="width:'+((s[o.key]||0)/total*100)+'%;background:'+o.color+'" title="'+o.cn+' '+(s[o.key]||0)+'"></span>'
   ).join("");
 
   document.getElementById("grid").innerHTML = DATA.videos.map(v=>
@@ -239,7 +249,7 @@ function render(){
       '<span class="badge b-'+v.status+'">'+v.status_cn+'</span></div>'+
       '<h3>'+esc(v.title)+'</h3>'+
       '<div class="meta"><span>'+esc(v.bv)+'</span><span>'+esc(v.pubdate)+'</span>'+
-      (v.frames.length?'<span>'+v.frames.length+' 帧</span>':'')+'</div>'+
+      (v.dur?'<span>'+esc(v.dur)+'</span>':'')+'</div>'+
     '</div>'
   ).join("");
   document.querySelectorAll(".card").forEach(c=>c.onclick=()=>open(c.dataset.idx));
@@ -263,10 +273,15 @@ function open(idx){
   const v = DATA.videos.find(x=>x.idx === idx);
   if(!v) return;
   CURRENT = v;
-  document.getElementById("mtitle").textContent = v.idx + "  " + v.title;
+  document.getElementById("mtitle").textContent = v.seq + "  " + v.title;
   document.getElementById("modal").hidden = false;
   document.body.style.overflow = "hidden";   // 锁定背景滚动
-  loadBody();
+  if(v.has_summary){ loadBody(); return; }
+  const note = v.status === "paid"
+    ? "该视频为「充电专属」内容，没有公开字幕，未生成总结。"
+    : "该视频没有 B 站 AI 字幕，未生成总结。";
+  document.getElementById("mbody").innerHTML =
+    '<div class="empty">'+note+'<br><br><a href="https://www.bilibili.com/video/'+v.bv+'" target="_blank" rel="noopener">去 B 站看原视频 →</a></div>';
 }
 
 function closeModal(){
